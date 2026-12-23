@@ -5,6 +5,7 @@ import { AuthLayout } from '@/app/layouts/AuthLayout';
 import { AppShell } from '@/app/layouts/AppShell';
 import { AdminLayout } from '@/app/layouts/AdminLayout';
 import { RequireAuth } from '@/app/guards/RequireAuth';
+import { GuestOnly } from '@/app/guards/GuestOnly';
 import { useAuth } from '@/app/providers/AuthProvider';
 
 // Route-level Code Splitting (§A.11)
@@ -60,14 +61,16 @@ export function AppRouter() {
 
           {/* Authentication Routes */}
           <Route element={<AuthLayout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
+            <Route element={<GuestOnly />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+            </Route>
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
-            {/* Initial Profile Setup (requires authenticated & verified user) */}
+            {/* Initial / New Profile Setup (requires authenticated & verified user) */}
             <Route element={<RequireAuth />}>
               <Route path="/onboarding" element={<OnboardingPage />} />
             </Route>

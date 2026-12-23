@@ -459,6 +459,30 @@ export async function signOutAccount(): Promise<void> {
   writeLocalStore(store);
 }
 
+/**
+ * Subscribes to auth state changes across tabs (localStorage) or Supabase Auth sessions.
+ */
+export function subscribeToAuthChanges(onChange: () => void): () => void {
+  if (isSupabaseConfigured) {
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      onChange();
+    });
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === LOCAL_STORE_KEY) {
+      onChange();
+    }
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
 export async function listFinancialProfiles(userId: string): Promise<FinancialProfile[]> {
   if (isSupabaseConfigured) {
     const { data, error } = await supabase

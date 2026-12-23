@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, LogIn, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { GoogleIcon } from '../components/GoogleIcon';
@@ -15,7 +15,9 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const { refreshAuth } = useAuth();
+  const fromPath = (location.state as { from?: string } | null)?.from;
 
   const preventSpace = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === ' ') {
@@ -60,6 +62,11 @@ export default function LoginPage() {
 
       if (profiles.length === 0) {
         navigate('/onboarding', { replace: true });
+      } else if (
+        fromPath &&
+        (fromPath.startsWith('/p/') || fromPath.startsWith('/settings'))
+      ) {
+        navigate(fromPath, { replace: true });
       } else {
         const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
         navigate(`/p/${defaultProfile?.id ?? 'default'}/home`, { replace: true });
@@ -137,6 +144,7 @@ export default function LoginPage() {
             id="login-email"
             type="email"
             autoComplete="email"
+            maxLength={254}
             value={email}
             onKeyDown={preventSpace}
             onChange={(e) => {
@@ -158,6 +166,7 @@ export default function LoginPage() {
             id="login-password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
+            maxLength={128}
             value={password}
             onKeyDown={preventSpace}
             onChange={(e) => {
@@ -184,6 +193,7 @@ export default function LoginPage() {
         <div className="flex justify-end">
           <Link
             to="/forgot-password"
+            state={email ? { email } : undefined}
             className="samridd-auth-link text-[11.5px] font-semibold hover:underline underline-offset-2"
           >
             Forgot password?

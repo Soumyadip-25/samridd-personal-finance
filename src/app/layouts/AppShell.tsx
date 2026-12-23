@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Outlet, NavLink, useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, Outlet, NavLink, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { SamriddLogoCream } from '@/features/landing/components/SamriddLogoCream';
@@ -25,17 +25,43 @@ import {
 
 export function AppShell() {
   const { profileId } = useParams<{ profileId: string }>();
+  const location = useLocation();
   const { resolvedTheme, setTheme } = useTheme();
   const { user, profiles, signOut } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const activeProfile =
-    profiles.find((p) => p.id === profileId) ??
-    profiles.find((p) => p.isDefault) ??
-    profiles[0];
-  const activeProfileId = activeProfile?.id ?? profileId ?? 'default';
+  useEffect(() => {
+    if (!profileDropdownOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileDropdownOpen]);
+
+  const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
+  const matchedProfile = profileId ? profiles.find((p) => p.id === profileId) : undefined;
+  const activeProfile = matchedProfile ?? defaultProfile;
+  const activeProfileId = activeProfile?.id ?? 'default';
+
+  // Keep URL and active profile strictly synchronized for /p/:profileId/* routes
+  if (profileId && !matchedProfile && defaultProfile && location.pathname.startsWith('/p/')) {
+    return <Navigate to={`/p/${defaultProfile.id}/home`} replace />;
+  }
 
   const handleSignOut = async () => {
     try {
@@ -101,7 +127,7 @@ export function AppShell() {
           {/* Delicate Divider Line in Cosmic Latte (#B7A89A) */}
           <div className="w-4/5 mx-auto h-[1px] bg-[#B7A89A]/40 mb-4" />
 
-          <div className="relative">
+          <div className="relative" ref={dropdownRef}>
             {/* Profiles Dropdown Popup Menu */}
             {profileDropdownOpen && (
               <div className="absolute bottom-full left-0 right-0 mb-3 bg-[#722F37] border-2 border-[#B7A89A] rounded-2xl p-3 shadow-2xl space-y-2 z-50 text-xs font-sans">
@@ -242,6 +268,68 @@ export function AppShell() {
                 </NavLink>
               );
             })}
+
+            <div className="border-t border-[#B7A89A]/30 pt-3 mt-2 space-y-1.5">
+              <div className="px-4 text-[10px] font-cinzel font-bold text-[#E8DCC6]/80 uppercase tracking-wider">
+                Workspaces {user ? `· ${user.fullName}` : ''}
+              </div>
+              {profiles.map((profile) => {
+                const isSelected = profile.id === activeProfileId;
+                return (
+                  <button
+                    key={profile.id}
+                    onClick={() => {
+                      navigate(`/p/${profile.id}/home`);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2 rounded-xl text-sm ${
+                      isSelected
+                        ? 'bg-white/15 text-white font-semibold'
+                        : 'text-[#E8DCC6] hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="truncate pr-2">{profile.name}</span>
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: profile.color }}
+                    />
+                  </button>
+                );
+              })}
+
+              <button
+                onClick={() => {
+                  navigate('/onboarding');
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-3 px-4 py-2 rounded-xl text-sm text-[#E8DCC6] hover:bg-white/10 font-medium"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add New Profile</span>
+              </button>
+
+              <button
+                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                className="w-full flex items-center justify-between px-4 py-2 rounded-xl text-sm text-[#E8DCC6] hover:bg-white/10 font-medium"
+              >
+                <span className="flex items-center gap-3">
+                  {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  <span>Toggle Theme</span>
+                </span>
+                <span className="text-[10px] opacity-70 uppercase">{resolvedTheme}</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void handleSignOut();
+                }}
+                className="w-full flex items-center gap-3 px-4 py-2 rounded-xl text-sm text-[#E8DCC6] hover:bg-white/10 font-medium"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         )}
 

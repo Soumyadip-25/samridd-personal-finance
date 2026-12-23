@@ -1,8 +1,23 @@
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '@/app/providers/AuthProvider';
 import logoBurgundy from '@/assets/logo.png';
 
 export function AuthLayout() {
+  const location = useLocation();
+  const { profiles } = useAuth();
+
+  const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
+  let backTo = '/';
+  if (location.pathname === '/onboarding' && defaultProfile) {
+    backTo = `/p/${defaultProfile.id}/home`;
+  } else if (
+    location.pathname === '/forgot-password' ||
+    location.pathname === '/reset-password' ||
+    location.pathname === '/verify-email'
+  ) {
+    backTo = '/login';
+  }
   return (
     <div
       className="relative min-h-screen w-full flex items-center justify-center p-3 sm:p-5 overflow-x-hidden"
@@ -84,7 +99,7 @@ export function AuthLayout() {
 
         {/* Back Navigation Link inside Top-Left Burgundy Wave */}
         <Link
-          to="/"
+          to={backTo}
           className="samridd-auth-back absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[12.5px] font-medium"
         >
           <ArrowLeft className="samridd-auth-back-icon w-3.5 h-3.5 stroke-[2]" />

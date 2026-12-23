@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { MailCheck, RefreshCw, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { Mail, MailCheck, RefreshCw, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { JourneyStepper } from '../components/JourneyStepper';
 import {
@@ -11,6 +11,7 @@ import {
   verifyEmailToken,
 } from '../api/authApi';
 import { useAuth } from '@/app/providers/AuthProvider';
+import { isValidEmail, stripSpaces } from '../utils/validation';
 
 interface LocationState {
   email?: string;
@@ -20,15 +21,30 @@ interface LocationState {
 export default function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { refreshAuth } = useAuth();
+  const { user: currentUser, profiles: currentProfiles, refreshAuth } = useAuth();
   const state = (location.state as LocationState | null) ?? null;
 
-  const email = state?.email ?? getPendingVerificationEmail() ?? '';
+  const [email, setEmail] = useState(
+    state?.email ?? getPendingVerificationEmail() ?? currentUser?.email ?? ''
+  );
+  const [emailInput, setEmailInput] = useState('');
   const [localToken, setLocalToken] = useState<string | null>(state?.localToken ?? null);
   const [cooldown, setCooldown] = useState(0);
   const [resending, setResending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // If user is already verified, move them straight forward instead of stranding them here
+  useEffect(() => {
+    if (currentUser?.emailVerified) {
+      if (currentProfiles.length === 0) {
+        navigate('/onboarding', { replace: true });
+      } else {
+        const defaultProfile = currentProfiles.find((p) => p.isDefault) ?? currentProfiles[0];
+        navigate(`/p/${defaultProfile?.id ?? 'default'}/home`, { replace: true });
+      }
+    }
+  }, [currentProfiles, currentUser, navigate]);
 
   useEffect(() => {
     if (!isSupabaseConfigured && email && !localToken) {
@@ -46,12 +62,18 @@ export default function VerifyEmailPage() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  const handleResend = async () => {
-    if (!email || cooldown > 0) return;
+  const handleResend = async (targetEmail = email) => {
+    const normalized = targetEmail.trim().toLowerCase();
+    if (!normalized || !isValidEmail(normalized)) {
+      setErrorMsg('Please enter a valid email address to send a verification link.');
+      return;
+    }
+    if (cooldown > 0) return;
     setErrorMsg('');
     setResending(true);
     try {
-      const result = await resendVerificationEmail(email);
+      const result = await resendVerificationEmail(normalized);
+      setEmail(normalized);
       if (result.localVerificationToken) {
         setLocalToken(result.localVerificationToken);
       }
@@ -175,6 +197,30 @@ export default function VerifyEmailPage() {
       )}
 
       <div className="w-full space-y-2.5">
+        {!email && (
+          <div className="samridd-auth-field-wrap relative">
+            <label htmlFor="verify-email-input" className="sr-only">
+              Registered Email Address
+            </label>
+            <Mail className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] stroke-[1.8]" />
+            <input
+              id="verify-email-input"
+              type="email"
+              maxLength={254}
+              value={emailInput}
+              onKeyDown={(e) => {
+                if (e.key === ' ') e.preventDefault();
+              }}
+              onChange={(e) => {
+                setEmailInput(stripSpaces(e.target.value));
+                if (errorMsg) setErrorMsg('');
+              }}
+              placeholder="Enter your registered email"
+              className="samridd-auth-field w-full h-[40px] pl-10 pr-3.5 rounded-[10px] text-[13px] placeholder:text-[#5C4841]"
+            />
+          </div>
+        )}
+
         {!isSupabaseConfigured && localToken ? (
           <button
             type="button"
@@ -201,8 +247,8 @@ export default function VerifyEmailPage() {
 
         <button
           type="button"
-          onClick={handleResend}
-          disabled={!email || resending || cooldown > 0}
+          onClick={() => void handleResend(email || emailInput)}
+          disabled={(!email && !emailInput) || resending || cooldown > 0}
           className="samridd-auth-google-btn w-full h-[38px] rounded-full text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />

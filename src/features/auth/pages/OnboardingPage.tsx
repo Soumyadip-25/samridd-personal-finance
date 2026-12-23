@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Wallet, Home, Laptop, Briefcase, ArrowRight, Check, FileText, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import { JourneyStepper } from '../components/JourneyStepper';
@@ -22,12 +22,15 @@ const PROFILE_TYPES: Array<{
 const ACCENT_COLORS = ['#6E1D27', '#15803D', '#1D4ED8', '#B45309', '#6D28D9'];
 
 export default function OnboardingPage() {
-  const { user, refreshAuth } = useAuth();
+  const { user, profiles, refreshAuth } = useAuth();
   const navigate = useNavigate();
 
+  const isFirstProfile = profiles.length === 0;
+  const defaultExistingProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
+
   const [profileType, setProfileType] = useState<FinancialProfileType>('personal');
-  const [name, setName] = useState('Personal Finance');
-  const [nameTouched, setNameTouched] = useState(false);
+  const [name, setName] = useState(isFirstProfile ? 'Personal Finance' : '');
+  const [nameTouched, setNameTouched] = useState(!isFirstProfile);
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('#6E1D27');
   const [financialYearStart, setFinancialYearStart] = useState<1 | 4>(4);
@@ -67,7 +70,7 @@ export default function OnboardingPage() {
         profileType,
         color,
         financialYearStart,
-        isDefault: true,
+        isDefault: isFirstProfile,
       });
 
       await refreshAuth();
@@ -82,13 +85,13 @@ export default function OnboardingPage() {
 
   return (
     <div className="w-full flex flex-col items-center">
-      <JourneyStepper currentStep={3} />
+      {isFirstProfile && <JourneyStepper currentStep={3} />}
 
       <h1
         className="font-serif font-bold text-[22px] sm:text-[26px] leading-tight text-center tracking-[-0.01em]"
         style={{ color: '#5F1620' }}
       >
-        First Financial Profile
+        {isFirstProfile ? 'First Financial Profile' : 'New Financial Profile'}
       </h1>
       <span
         className="w-8 h-[2px] rounded-full mt-1 mb-1.5"
@@ -98,8 +101,14 @@ export default function OnboardingPage() {
         className="text-[11.5px] sm:text-[12.5px] text-center mb-3 px-1"
         style={{ color: '#3A2926' }}
       >
-        Welcome, <span className="font-bold">{firstName}</span>! Create your first isolated INR
-        (&#8377;) ledger to open your workspace.
+        {isFirstProfile ? (
+          <>
+            Welcome, <span className="font-bold">{firstName}</span>! Create your first isolated INR
+            (&#8377;) ledger to open your workspace.
+          </>
+        ) : (
+          'Add another independent INR (₹) workspace with its own categories and ledger.'
+        )}
       </p>
 
       <form onSubmit={handleSubmit} noValidate className="w-full space-y-2.5">
@@ -237,9 +246,26 @@ export default function OnboardingPage() {
           disabled={loading}
           className="samridd-auth-primary-btn w-full h-[42px] rounded-full font-semibold text-[13.5px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 mt-1"
         >
-          <span>{loading ? 'Creating Profile...' : 'Open Home Workspace'}</span>
+          <span>
+            {loading
+              ? 'Creating Profile...'
+              : isFirstProfile
+                ? 'Open Home Workspace'
+                : 'Create Profile'}
+          </span>
           {!loading && <ArrowRight className="samridd-auth-btn-arrow w-4 h-4 stroke-[2]" />}
         </button>
+
+        {!isFirstProfile && defaultExistingProfile && (
+          <p className="pt-0.5 text-center text-[11.5px]" style={{ color: '#4A3833' }}>
+            <Link
+              to={`/p/${defaultExistingProfile.id}/home`}
+              className="samridd-auth-link font-semibold underline underline-offset-2"
+            >
+              Cancel and return to {defaultExistingProfile.name}
+            </Link>
+          </p>
+        )}
       </form>
     </div>
   );

@@ -172,6 +172,7 @@ export default function SignupPage() {
             id="signup-fullname"
             type="text"
             autoComplete="name"
+            maxLength={100}
             value={fullName}
             onChange={(e) => {
               setFullName(e.target.value);
@@ -192,6 +193,7 @@ export default function SignupPage() {
             id="signup-email"
             type="email"
             autoComplete="email"
+            maxLength={254}
             value={email}
             onKeyDown={preventSpace}
             onChange={(e) => {
@@ -213,6 +215,7 @@ export default function SignupPage() {
             id="signup-password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
+            maxLength={128}
             value={password}
             onKeyDown={preventSpace}
             onChange={(e) => {
@@ -246,6 +249,7 @@ export default function SignupPage() {
             id="signup-confirm-password"
             type={showConfirmPassword ? 'text' : 'password'}
             autoComplete="new-password"
+            maxLength={128}
             value={confirmPassword}
             onKeyDown={preventSpace}
             onChange={(e) => {
@@ -340,11 +344,21 @@ export default function SignupPage() {
             style={{ color: '#2F211F' }}
           >
             I agree to the{' '}
-            <Link to="/terms" className="samridd-auth-link font-bold underline underline-offset-2">
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="samridd-auth-link font-bold underline underline-offset-2"
+            >
               Terms of Service
             </Link>{' '}
             and acknowledge the{' '}
-            <Link to="/privacy" className="samridd-auth-link font-bold underline underline-offset-2">
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="samridd-auth-link font-bold underline underline-offset-2"
+            >
               Privacy Policy
             </Link>
             .

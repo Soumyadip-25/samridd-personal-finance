@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Mail, ArrowRight, KeyRound, MailCheck, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { isSupabaseConfigured, requestPasswordReset } from '../api/authApi';
 import { isValidEmail, stripSpaces } from '../utils/validation';
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const initialEmail = (location.state as { email?: string } | null)?.email ?? '';
+  const [email, setEmail] = useState(initialEmail);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -168,6 +170,7 @@ export default function ForgotPasswordPage() {
             id="forgot-email"
             type="email"
             autoComplete="email"
+            maxLength={254}
             value={email}
             onKeyDown={preventSpace}
             onChange={(e) => {

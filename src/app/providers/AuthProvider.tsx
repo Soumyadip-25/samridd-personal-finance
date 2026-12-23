@@ -4,6 +4,7 @@ import {
   isSupabaseConfigured,
   listFinancialProfiles,
   signOutAccount,
+  subscribeToAuthChanges,
 } from '@/features/auth/api/authApi';
 import type { AuthUser, FinancialProfile } from '@/features/auth/types';
 
@@ -47,6 +48,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshAuth();
+    const unsubscribe = subscribeToAuthChanges(() => {
+      void refreshAuth();
+    });
+    return unsubscribe;
   }, [refreshAuth]);
 
   const signOut = useCallback(async () => {
