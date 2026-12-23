@@ -1,49 +1,33 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Check, UserPlus, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, Check, UserPlus, ArrowRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-
-function GoogleIcon({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-      />
-    </svg>
-  );
-}
+import { GoogleIcon } from '../components/GoogleIcon';
+import { JourneyStepper } from '../components/JourneyStepper';
+import { signInWithGoogle, signUpWithEmail } from '../api/authApi';
+import { checkPasswordRules, isValidEmail, isValidFullName, stripSpaces } from '../utils/validation';
 
 export default function SignupPage() {
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [consent, setConsent] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
 
-  const hasMinLength = password.length >= 5;
-  const hasTwoNumbers = (password.match(/\d/g) ?? []).length >= 2;
-  const hasSpecialChar = /[^A-Za-z0-9\s]/.test(password);
-  const isPasswordValid = hasMinLength && hasTwoNumbers && hasSpecialChar;
+  const passwordChecks = checkPasswordRules(password);
+  const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
 
   const requirements = [
-    { label: '≥ 5 characters', met: hasMinLength },
-    { label: 'Min 2 numbers', met: hasTwoNumbers },
-    { label: '1 special char', met: hasSpecialChar },
+    { label: '≥ 5 chars', met: passwordChecks.hasMinLength },
+    { label: 'Min 2 nos', met: passwordChecks.hasTwoNumbers },
+    { label: '1 special', met: passwordChecks.hasSpecialChar },
+    { label: 'Match', met: passwordsMatch },
   ];
 
   const preventSpace = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -52,17 +36,42 @@ export default function SignupPage() {
     }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (/\s/.test(email) || /\s/.test(password)) {
+    if (!isValidFullName(fullName)) {
+      setErrorMsg('Please enter your full name (at least 2 characters).');
+      return;
+    }
+
+    if (!email) {
+      setErrorMsg('Please enter your email address.');
+      return;
+    }
+
+    if (/\s/.test(email) || /\s/.test(password) || /\s/.test(confirmPassword)) {
       setErrorMsg('Spaces are not allowed in email or password.');
       return;
     }
 
-    if (!isPasswordValid) {
+    if (!isValidEmail(email)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+
+    if (!password) {
+      setErrorMsg('Please create a password.');
+      return;
+    }
+
+    if (!passwordChecks.isValid) {
       setErrorMsg('Password needs 5+ characters, 2 numbers, and 1 special character.');
+      return;
+    }
+
+    if (!confirmPassword || password !== confirmPassword) {
+      setErrorMsg('Passwords do not match. Please confirm your password.');
       return;
     }
 
@@ -72,42 +81,77 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const result = await signUpWithEmail({
+        fullName,
+        email,
+        password,
+        termsAccepted: consent,
+      });
+
+      if (result.needsVerification) {
+        toast.success('Account created! Please verify your email to continue.');
+        navigate('/verify-email', {
+          state: {
+            email: result.user.email,
+            localToken: result.localVerificationToken,
+          },
+        });
+      } else {
+        toast.success('Account created! Let’s set up your first financial profile.');
+        navigate('/onboarding', { replace: true });
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to create account right now.');
+    } finally {
       setLoading(false);
-      navigate('/p/default/home');
-    }, 400);
+    }
   };
 
-  const handleGoogleContinue = () => {
-    toast.info('Google sign-in will be available once Supabase OAuth is configured.');
+  const handleGoogleContinue = async () => {
+    setErrorMsg('');
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      toast.info(
+        err instanceof Error
+          ? err.message
+          : 'Google sign-in requires Supabase OAuth configuration.'
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
     <div className="w-full flex flex-col items-center">
+      <JourneyStepper currentStep={1} />
+
       {/* Title & Accent Underline */}
       <h1
-        className="font-serif font-bold text-[26px] sm:text-[30px] leading-tight text-center tracking-[-0.01em]"
+        className="font-serif font-bold text-[24px] sm:text-[28px] leading-tight text-center tracking-[-0.01em]"
         style={{ color: '#5F1620' }}
       >
         Create Account
       </h1>
       <span
-        className="w-8 h-[2px] rounded-full mt-1.5 mb-2"
+        className="w-8 h-[2px] rounded-full mt-1 mb-1.5"
         style={{ backgroundColor: '#5F1620' }}
       />
       <p
-        className="text-[12px] sm:text-[13px] text-center mb-4 px-2"
+        className="text-[11.5px] sm:text-[12.5px] text-center mb-3 px-2"
         style={{ color: '#3A2926' }}
       >
         Join SAMRIDD and start your smarter financial journey.
       </p>
 
       {/* Form Container */}
-      <form onSubmit={handleSignup} className="w-full space-y-2.5">
+      <form onSubmit={handleSignup} noValidate className="w-full space-y-2">
         {errorMsg && (
           <div
             role="alert"
-            className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-center"
+            className="px-3 py-1.5 rounded-lg text-[11px] font-medium text-center"
             style={{
               backgroundColor: 'rgba(110, 29, 39, 0.1)',
               border: '1px solid rgba(110, 29, 39, 0.28)',
@@ -118,25 +162,44 @@ export default function SignupPage() {
           </div>
         )}
 
+        {/* Full Name Field */}
+        <div className="samridd-auth-field-wrap relative">
+          <label htmlFor="signup-fullname" className="sr-only">
+            Full Name
+          </label>
+          <User className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] stroke-[1.8]" />
+          <input
+            id="signup-fullname"
+            type="text"
+            autoComplete="name"
+            value={fullName}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (errorMsg) setErrorMsg('');
+            }}
+            placeholder="Full Name"
+            className="samridd-auth-field w-full h-[38px] pl-10 pr-3.5 rounded-[10px] text-[13px] placeholder:text-[#5C4841]"
+          />
+        </div>
+
         {/* Email Field */}
         <div className="samridd-auth-field-wrap relative">
           <label htmlFor="signup-email" className="sr-only">
             Email Address
           </label>
-          <Mail className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[16px] h-[16px] stroke-[1.8]" />
+          <Mail className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] stroke-[1.8]" />
           <input
             id="signup-email"
             type="email"
-            required
             autoComplete="email"
             value={email}
             onKeyDown={preventSpace}
             onChange={(e) => {
-              setEmail(e.target.value.replace(/\s+/g, ''));
+              setEmail(stripSpaces(e.target.value));
               if (errorMsg) setErrorMsg('');
             }}
             placeholder="Email Address"
-            className="samridd-auth-field w-full h-[40px] sm:h-[42px] pl-10 pr-3.5 rounded-[10px] text-[13.5px] placeholder:text-[#5C4841]"
+            className="samridd-auth-field w-full h-[38px] pl-10 pr-3.5 rounded-[10px] text-[13px] placeholder:text-[#5C4841]"
           />
         </div>
 
@@ -145,32 +208,63 @@ export default function SignupPage() {
           <label htmlFor="signup-password" className="sr-only">
             Password (min 5 characters)
           </label>
-          <Lock className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[16px] h-[16px] stroke-[1.8]" />
+          <Lock className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] stroke-[1.8]" />
           <input
             id="signup-password"
             type={showPassword ? 'text' : 'password'}
-            required
-            minLength={5}
             autoComplete="new-password"
             value={password}
             onKeyDown={preventSpace}
             onChange={(e) => {
-              setPassword(e.target.value.replace(/\s+/g, ''));
+              setPassword(stripSpaces(e.target.value));
               if (errorMsg) setErrorMsg('');
             }}
             placeholder="Password (min 5 characters)"
-            className="samridd-auth-field w-full h-[40px] sm:h-[42px] pl-10 pr-10 rounded-[10px] text-[13.5px] placeholder:text-[#5C4841]"
+            className="samridd-auth-field w-full h-[38px] pl-10 pr-9 rounded-[10px] text-[13px] placeholder:text-[#5C4841]"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="samridd-auth-eye absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full cursor-pointer"
+            className="samridd-auth-eye absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full cursor-pointer"
           >
             {showPassword ? (
-              <Eye className="w-[16px] h-[16px] stroke-[1.8]" />
+              <Eye className="w-[15px] h-[15px] stroke-[1.8]" />
             ) : (
-              <EyeOff className="w-[16px] h-[16px] stroke-[1.8]" />
+              <EyeOff className="w-[15px] h-[15px] stroke-[1.8]" />
+            )}
+          </button>
+        </div>
+
+        {/* Confirm Password Field */}
+        <div className="samridd-auth-field-wrap relative">
+          <label htmlFor="signup-confirm-password" className="sr-only">
+            Confirm Password
+          </label>
+          <ShieldCheck className="samridd-auth-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] stroke-[1.8]" />
+          <input
+            id="signup-confirm-password"
+            type={showConfirmPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onKeyDown={preventSpace}
+            onChange={(e) => {
+              setConfirmPassword(stripSpaces(e.target.value));
+              if (errorMsg) setErrorMsg('');
+            }}
+            placeholder="Confirm Password"
+            className="samridd-auth-field w-full h-[38px] pl-10 pr-9 rounded-[10px] text-[13px] placeholder:text-[#5C4841]"
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+            className="samridd-auth-eye absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full cursor-pointer"
+          >
+            {showConfirmPassword ? (
+              <Eye className="w-[15px] h-[15px] stroke-[1.8]" />
+            ) : (
+              <EyeOff className="w-[15px] h-[15px] stroke-[1.8]" />
             )}
           </button>
         </div>
@@ -189,7 +283,7 @@ export default function SignupPage() {
                   aria-hidden="true"
                 />
               )}
-              <div className="inline-flex items-center gap-1 text-[10px] sm:text-[10.5px] whitespace-nowrap">
+              <div className="inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] whitespace-nowrap">
                 <span
                   className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full transition-all duration-200"
                   style={{
@@ -215,7 +309,7 @@ export default function SignupPage() {
         </div>
 
         {/* Terms & Privacy Consent */}
-        <div className="samridd-auth-checkbox-label flex items-start sm:items-center justify-center gap-2 pt-1 pb-0.5">
+        <div className="samridd-auth-checkbox-label flex items-start sm:items-center justify-center gap-2 pt-0.5">
           <label
             htmlFor="terms-consent"
             className="relative flex items-center cursor-pointer shrink-0 mt-0.5 sm:mt-0"
@@ -242,7 +336,7 @@ export default function SignupPage() {
           </label>
           <label
             htmlFor="terms-consent"
-            className="text-[11px] sm:text-[11.5px] leading-snug cursor-pointer"
+            className="text-[11px] leading-snug cursor-pointer"
             style={{ color: '#2F211F' }}
           >
             I agree to the{' '}
@@ -261,7 +355,7 @@ export default function SignupPage() {
         <button
           type="submit"
           disabled={loading}
-          className="samridd-auth-primary-btn w-full h-[42px] sm:h-[44px] rounded-full font-semibold text-[14px] tracking-[0.01em] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+          className="samridd-auth-primary-btn w-full h-[40px] sm:h-[42px] rounded-full font-semibold text-[13.5px] tracking-[0.01em] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
         >
           <UserPlus className="w-4 h-4 stroke-[2]" />
           <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
@@ -269,10 +363,10 @@ export default function SignupPage() {
         </button>
 
         {/* OR Divider */}
-        <div className="flex items-center gap-2.5 pt-0.5">
+        <div className="flex items-center gap-2.5">
           <span className="flex-1 h-[1px]" style={{ backgroundColor: '#CEBCAF' }} />
           <span
-            className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase"
+            className="px-2.5 py-0.5 rounded-full text-[9.5px] font-semibold tracking-wider uppercase"
             style={{ backgroundColor: '#EFE2D7', color: '#6D5B51' }}
           >
             OR
@@ -284,14 +378,15 @@ export default function SignupPage() {
         <button
           type="button"
           onClick={handleGoogleContinue}
-          className="samridd-auth-google-btn w-full h-[40px] sm:h-[42px] rounded-full flex items-center justify-center gap-2.5 text-[13.5px] font-semibold cursor-pointer"
+          disabled={googleLoading}
+          className="samridd-auth-google-btn w-full h-[38px] sm:h-[40px] rounded-full flex items-center justify-center gap-2.5 text-[13px] font-semibold cursor-pointer disabled:opacity-70"
         >
           <GoogleIcon className="samridd-auth-google-icon w-4 h-4" />
-          <span>Continue with Google</span>
+          <span>{googleLoading ? 'Connecting...' : 'Continue with Google'}</span>
         </button>
 
         {/* Sign In Link */}
-        <p className="pt-1 text-center text-[12px] sm:text-[12.5px]" style={{ color: '#2D1F1D' }}>
+        <p className="pt-0.5 text-center text-[11.5px] sm:text-[12px]" style={{ color: '#2D1F1D' }}>
           Already have an account?{' '}
           <Link to="/login" className="samridd-auth-link font-bold underline underline-offset-3">
             Sign In
