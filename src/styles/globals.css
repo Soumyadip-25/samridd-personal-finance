@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* ==========================================================================
@@ -130,4 +131,125 @@
     color: var(--foreground);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
+}
+
+/* Auth Card Interactive Hover & Focus Styles */
+.samridd-auth-back {
+  color: rgba(255, 255, 255, 0.95);
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.samridd-auth-back:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.samridd-auth-back .samridd-auth-back-icon {
+  transition: transform 0.2s ease;
+}
+.samridd-auth-back:hover .samridd-auth-back-icon {
+  transform: translateX(-3px);
+}
+
+.samridd-auth-field {
+  background-color: rgba(252, 246, 240, 0.88);
+  border: 1px solid #8e7a6e;
+  color: #2a1e1b;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.samridd-auth-field:hover {
+  background-color: #ffffff;
+  border-color: #6e1d27;
+  box-shadow: 0 3px 10px -4px rgba(110, 29, 39, 0.22);
+}
+.samridd-auth-field:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #6e1d27;
+  box-shadow: 0 0 0 3px rgba(110, 29, 39, 0.14), 0 4px 12px -4px rgba(110, 29, 39, 0.2);
+}
+.samridd-auth-field-wrap .samridd-auth-field-icon {
+  color: #6a3b3d;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.samridd-auth-field-wrap:hover .samridd-auth-field-icon,
+.samridd-auth-field-wrap:focus-within .samridd-auth-field-icon {
+  color: #54121a;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.samridd-auth-eye {
+  color: #6a3b3d;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+}
+.samridd-auth-eye:hover {
+  color: #4e141b;
+  background-color: rgba(110, 29, 39, 0.1);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.samridd-auth-req-bar {
+  background-color: #f1e5db;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.samridd-auth-req-bar:hover {
+  background-color: #ecddd0;
+  box-shadow: 0 2px 8px -4px rgba(110, 29, 39, 0.16);
+}
+
+.samridd-auth-checkbox-label:hover .samridd-auth-checkbox-box {
+  border-color: #6e1d27;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px rgba(110, 29, 39, 0.1);
+}
+
+.samridd-auth-primary-btn {
+  background-color: #6d1a23;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(109, 26, 35, 0.45);
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.samridd-auth-primary-btn:hover:not(:disabled) {
+  background-color: #521119;
+  transform: translateY(-1.5px);
+  box-shadow: 0 10px 22px -6px rgba(109, 26, 35, 0.58);
+}
+.samridd-auth-primary-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+.samridd-auth-primary-btn .samridd-auth-btn-arrow {
+  transition: transform 0.2s ease;
+}
+.samridd-auth-primary-btn:hover:not(:disabled) .samridd-auth-btn-arrow {
+  transform: translateX(3px);
+}
+
+.samridd-auth-google-btn {
+  background-color: rgba(252, 246, 240, 0.92);
+  border: 1px solid #8e7a6e;
+  color: #231816;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.samridd-auth-google-btn:hover {
+  background-color: #ffffff;
+  border-color: #6e1d27;
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px -6px rgba(92, 38, 38, 0.25);
+}
+.samridd-auth-google-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+.samridd-auth-google-btn .samridd-auth-google-icon {
+  transition: transform 0.2s ease;
+}
+.samridd-auth-google-btn:hover .samridd-auth-google-icon {
+  transform: scale(1.1);
+}
+
+.samridd-auth-link {
+  color: #6e1d27;
+  text-decoration-color: #6e1d27;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease, opacity 0.18s ease;
+}
+.samridd-auth-link:hover {
+  color: #460e15;
+  text-decoration-color: #460e15;
 }
