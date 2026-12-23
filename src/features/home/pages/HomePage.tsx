@@ -1,18 +1,30 @@
+import { useParams } from 'react-router-dom';
 import { formatINR } from '@/lib/money';
-import { getFinancialYear } from '@/lib/dates';
+import { getFinancialYear, getTodayIST } from '@/lib/dates';
+import { useAuth } from '@/app/providers/AuthProvider';
 import { TrendingUp, TrendingDown, ArrowUpRight, Wallet, PieChart, Plus } from 'lucide-react';
 
 export default function HomePage() {
-  const fy = getFinancialYear();
+  const { profileId } = useParams<{ profileId: string }>();
+  const { user, profiles } = useAuth();
+  const activeProfile =
+    profiles.find((p) => p.id === profileId) ??
+    profiles.find((p) => p.isDefault) ??
+    profiles[0];
+  const fy = getFinancialYear(getTodayIST(), activeProfile?.financialYearStart ?? 4);
+  const firstName = user?.fullName.split(' ')[0];
 
   return (
     <div className="space-y-6">
       {/* Welcome & Period Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-burgundy">Financial Overview</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-burgundy">
+            {firstName ? `Welcome, ${firstName}` : 'Financial Overview'}
+          </h1>
           <p className="text-sm font-medium text-latte-dark">
-            Primary Profile &middot; {fy.fyLabel}
+            {activeProfile?.name ?? 'Primary Profile'} &middot; {fy.fyLabel}
+            {activeProfile?.description ? ` · ${activeProfile.description}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">

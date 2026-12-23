@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Outlet, NavLink, useParams, useNavigate } from 'react-router-dom';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import { useAuth } from '@/app/providers/AuthProvider';
 import { SamriddLogoCream } from '@/features/landing/components/SamriddLogoCream';
+import { toast } from 'sonner';
 import {
   Home,
   BarChart3,
@@ -22,21 +24,38 @@ import {
 } from 'lucide-react';
 
 export function AppShell() {
-  const { profileId = 'default' } = useParams<{ profileId: string }>();
+  const { profileId } = useParams<{ profileId: string }>();
   const { resolvedTheme, setTheme } = useTheme();
+  const { user, profiles, signOut } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
+  const activeProfile =
+    profiles.find((p) => p.id === profileId) ??
+    profiles.find((p) => p.isDefault) ??
+    profiles[0];
+  const activeProfileId = activeProfile?.id ?? profileId ?? 'default';
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast.success('Signed out safely.');
+      navigate('/login', { replace: true });
+    } catch {
+      toast.error('Unable to sign out right now.');
+    }
+  };
+
   // The 8 Canonical Sidebar Navigation Tabs matching user reference
   const navItems = [
-    { name: 'Home', path: `/p/${profileId}/home`, icon: Home },
-    { name: 'Income', path: `/p/${profileId}/income`, icon: BarChart3 },
-    { name: 'Budget', path: `/p/${profileId}/budget`, icon: PieChart },
-    { name: 'Transactions', path: `/p/${profileId}/transactions`, icon: ArrowLeftRight },
-    { name: 'Categories', path: `/p/${profileId}/categories`, icon: LayoutGrid },
-    { name: 'Reports', path: `/p/${profileId}/reports`, icon: FileText },
-    { name: 'Moments', path: `/p/${profileId}/moments`, icon: Wand2 },
+    { name: 'Home', path: `/p/${activeProfileId}/home`, icon: Home },
+    { name: 'Income', path: `/p/${activeProfileId}/income`, icon: BarChart3 },
+    { name: 'Budget', path: `/p/${activeProfileId}/budget`, icon: PieChart },
+    { name: 'Transactions', path: `/p/${activeProfileId}/transactions`, icon: ArrowLeftRight },
+    { name: 'Categories', path: `/p/${activeProfileId}/categories`, icon: LayoutGrid },
+    { name: 'Reports', path: `/p/${activeProfileId}/reports`, icon: FileText },
+    { name: 'Moments', path: `/p/${activeProfileId}/moments`, icon: Wand2 },
     { name: 'Settings', path: `/settings/profiles`, icon: Settings },
   ];
 
@@ -90,41 +109,34 @@ export function AppShell() {
                   Switch Workspace
                 </div>
 
-                <button
-                  onClick={() => {
-                    navigate(`/p/default/home`);
-                    setProfileDropdownOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl bg-white/10 text-white font-semibold flex items-center justify-between"
-                >
-                  <span>Personal Finance</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-income" />
-                </button>
-
-                <button
-                  onClick={() => {
-                    navigate(`/p/freelance/home`);
-                    setProfileDropdownOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl text-[#E8DCC6] hover:bg-white/5 transition-colors"
-                >
-                  Freelance Studio
-                </button>
-
-                <button
-                  onClick={() => {
-                    navigate(`/p/family/home`);
-                    setProfileDropdownOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl text-[#E8DCC6] hover:bg-white/5 transition-colors"
-                >
-                  Family Household
-                </button>
+                {profiles.map((profile) => {
+                  const isSelected = profile.id === activeProfileId;
+                  return (
+                    <button
+                      key={profile.id}
+                      onClick={() => {
+                        navigate(`/p/${profile.id}/home`);
+                        setProfileDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between transition-colors ${
+                        isSelected
+                          ? 'bg-white/15 text-white font-semibold'
+                          : 'text-[#E8DCC6] hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="truncate pr-2">{profile.name}</span>
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: profile.color }}
+                      />
+                    </button>
+                  );
+                })}
 
                 <div className="border-t border-[#B7A89A]/30 pt-2 space-y-1">
                   <button
                     onClick={() => {
-                      navigate(`/settings/profiles`);
+                      navigate('/onboarding');
                       setProfileDropdownOpen(false);
                     }}
                     className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-[#E8DCC6] hover:bg-white/5 font-medium transition-colors"
@@ -145,7 +157,10 @@ export function AppShell() {
                   </button>
 
                   <button
-                    onClick={() => navigate('/login')}
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      void handleSignOut();
+                    }}
                     className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-[#E8DCC6] hover:bg-white/5 font-medium transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5" />
@@ -161,17 +176,24 @@ export function AppShell() {
               className="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
               aria-label="Profile menu"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 {/* Circular User Avatar in Mocha Cream (#E8DCC6) & Deep Burgundy (#722F37) */}
-                <div className="w-9 h-9 rounded-full bg-[#E8DCC6] flex items-center justify-center text-[#722F37] shadow-xs">
+                <div className="w-9 h-9 rounded-full bg-[#E8DCC6] flex items-center justify-center text-[#722F37] shadow-xs shrink-0">
                   <User className="w-5 h-5 fill-current" />
                 </div>
-                <span className="font-medium text-[15px] text-[#E8DCC6] group-hover:text-white transition-colors">
-                  Profiles
-                </span>
+                <div className="min-w-0 text-left">
+                  <span className="block truncate font-medium text-[14px] text-[#E8DCC6] group-hover:text-white transition-colors">
+                    {activeProfile?.name ?? 'Profiles'}
+                  </span>
+                  {user && (
+                    <span className="block truncate text-[10px] text-[#E8DCC6]/70">
+                      {user.fullName}
+                    </span>
+                  )}
+                </div>
               </div>
               <ChevronDown
-                className={`w-4 h-4 text-[#E8DCC6]/80 transition-transform duration-200 ${
+                className={`w-4 h-4 text-[#E8DCC6]/80 transition-transform duration-200 shrink-0 ${
                   profileDropdownOpen ? 'rotate-180' : ''
                 }`}
               />

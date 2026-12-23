@@ -1,14 +1,21 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { PublicLayout } from '@/app/layouts/PublicLayout';
 import { AuthLayout } from '@/app/layouts/AuthLayout';
 import { AppShell } from '@/app/layouts/AppShell';
 import { AdminLayout } from '@/app/layouts/AdminLayout';
+import { RequireAuth } from '@/app/guards/RequireAuth';
+import { useAuth } from '@/app/providers/AuthProvider';
 
 // Route-level Code Splitting (§A.11)
 const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage'));
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
 const SignupPage = lazy(() => import('@/features/auth/pages/SignupPage'));
+const VerifyEmailPage = lazy(() => import('@/features/auth/pages/VerifyEmailPage'));
+const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/pages/ResetPasswordPage'));
+const AuthCallbackPage = lazy(() => import('@/features/auth/pages/AuthCallbackPage'));
+const OnboardingPage = lazy(() => import('@/features/auth/pages/OnboardingPage'));
 const HomePage = lazy(() => import('@/features/home/pages/HomePage'));
 const IncomePage = lazy(() => import('@/features/income/pages/IncomePage'));
 const BudgetPage = lazy(() => import('@/features/budget/pages/BudgetPage'));
@@ -29,6 +36,16 @@ function PageLoader() {
   );
 }
 
+function DefaultProfileRedirect() {
+  const { user, profiles, isLoading } = useAuth();
+  if (isLoading) return <PageLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!user.emailVerified) return <Navigate to="/verify-email" state={{ email: user.email }} replace />;
+  if (profiles.length === 0) return <Navigate to="/onboarding" replace />;
+  const defaultProfile = profiles.find((p) => p.isDefault) ?? profiles[0];
+  return <Navigate to={`/p/${defaultProfile?.id ?? 'default'}/home`} replace />;
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -45,26 +62,34 @@ export function AppRouter() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route path="/forgot-password" element={<div className="text-center"><h2 className="text-lg font-bold mb-2">Password Recovery</h2><p className="text-xs text-[var(--foreground-muted)]">Recovery link will be sent to verified email.</p></div>} />
-            <Route path="/reset-password" element={<div className="text-center"><h2 className="text-lg font-bold mb-2">Reset Password</h2></div>} />
-            <Route path="/auth/callback" element={<PageLoader />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
+
+            {/* Initial Profile Setup (requires authenticated & verified user) */}
+            <Route element={<RequireAuth />}>
+              <Route path="/onboarding" element={<OnboardingPage />} />
+            </Route>
           </Route>
 
-          {/* App Shell Routes (RequireAuth & Profile-scoped) */}
-          <Route path="/p/:profileId" element={<AppShell />}>
-            <Route path="home" element={<HomePage />} />
-            <Route path="income" element={<IncomePage />} />
-            <Route path="budget" element={<BudgetPage />} />
-            <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="categories" element={<CategoriesPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="moments" element={<MomentsPage />} />
-            <Route path="moments/:momentId" element={<MomentsPage />} />
-          </Route>
+          {/* App Shell Routes (RequireAuth, verified email & at least one financial profile) */}
+          <Route element={<RequireAuth requireProfile />}>
+            <Route path="/p/:profileId" element={<AppShell />}>
+              <Route path="home" element={<HomePage />} />
+              <Route path="income" element={<IncomePage />} />
+              <Route path="budget" element={<BudgetPage />} />
+              <Route path="transactions" element={<TransactionsPage />} />
+              <Route path="categories" element={<CategoriesPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="moments" element={<MomentsPage />} />
+              <Route path="moments/:momentId" element={<MomentsPage />} />
+            </Route>
 
-          {/* Settings Routes */}
-          <Route path="/settings/*" element={<AppShell />}>
-            <Route path="*" element={<SettingsPage />} />
+            {/* Settings Routes */}
+            <Route path="/settings/*" element={<AppShell />}>
+              <Route path="*" element={<SettingsPage />} />
+            </Route>
           </Route>
 
           {/* Dedicated Admin Console Layout */}
@@ -76,7 +101,7 @@ export function AppRouter() {
           </Route>
 
           {/* Fallback & Catch-all */}
-          <Route path="/p" element={<Navigate to="/p/default/home" replace />} />
+          <Route path="/p" element={<DefaultProfileRedirect />} />
           <Route
             path="*"
             element={
