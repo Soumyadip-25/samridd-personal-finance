@@ -253,3 +253,109 @@
   color: #460e15;
   text-decoration-color: #460e15;
 }
+
+/* ==========================================================================
+   SAMRIDD Authenticated Workspace Surface & Interaction Utilities
+   ========================================================================== */
+.samridd-workspace-bg {
+  background: radial-gradient(ellipse 85% 65% at 12% 0%, #fdf8f2 0%, #f5ece2 48%, #ede0d2 100%);
+  color: #2a1e1b;
+}
+
+.samridd-card {
+  background: linear-gradient(180deg, #fffdf9 0%, #fcf6ef 100%);
+  border: 1px solid #e2d3c5;
+  box-shadow: 0 10px 30px -18px rgba(92, 38, 38, 0.22), 0 1px 2px rgba(92, 38, 38, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.samridd-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: #c9b09c;
+  box-shadow: 0 18px 36px -20px rgba(110, 29, 39, 0.28), 0 2px 6px rgba(92, 38, 38, 0.06);
+}
+
+.samridd-card-tinted {
+  background: linear-gradient(135deg, #f8eee4 0%, #f2e4d6 100%);
+  border: 1px solid #dcc9b7;
+  box-shadow: 0 8px 24px -18px rgba(92, 38, 38, 0.2);
+}
+
+.samridd-btn-primary {
+  background: linear-gradient(135deg, #75222c 0%, #5c161f 100%);
+  color: #fffaf4;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 20px -8px rgba(109, 26, 35, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+.samridd-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 24px -8px rgba(109, 26, 35, 0.65);
+}
+.samridd-btn-primary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.samridd-btn-secondary {
+  background: #fffaf4;
+  color: #631a23;
+  border: 1px solid #d4c0ae;
+  box-shadow: 0 2px 6px -2px rgba(92, 38, 38, 0.08);
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.samridd-btn-secondary:hover {
+  background: #ffffff;
+  border-color: #6e1d27;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -8px rgba(92, 38, 38, 0.22);
+}
+.samridd-btn-secondary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.samridd-pill-chip {
+  background: rgba(241, 229, 219, 0.9);
+  color: #5e3c36;
+  border: 1px solid #dfc9b7;
+}
+
+.samridd-row-hover {
+  transition: background-color 0.15s ease;
+}
+.samridd-row-hover:hover {
+  background-color: rgba(232, 220, 198, 0.34);
+}
+
+.samridd-nav-item {
+  color: rgba(232, 220, 198, 0.88);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.samridd-nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.samridd-nav-item-active {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #e8dcc6, 0 4px 12px -6px rgba(0, 0, 0, 0.28);
+}
+
+.samridd-input {
+  background-color: #fffdf9;
+  border: 1px solid #d5c2b2;
+  color: #2a1e1b;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.samridd-input:hover {
+  border-color: #a98e7c;
+}
+.samridd-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #6e1d27;
+  box-shadow: 0 0 0 3px rgba(110, 29, 39, 0.12);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
